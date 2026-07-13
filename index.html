@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>KaloriTakip</title>
+<meta name="description" content="Yapay zeka destekli kalori ve beslenme takibi">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KaloriTakip">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <h1 id="header-title">Bugün</h1>
+    <div class="header-date" id="header-date"></div>
+  </div>
+  <div class="streak-badge" id="streak-badge" title="Hedef serisi">🔥 <span id="streak-count">0</span></div>
+</header>
+
+<main id="main">
+
+  <!-- ===== BUGÜN ===== -->
+  <section id="tab-today" class="tab active">
+
+    <div class="card ring-card">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120" class="kcal-ring">
+          <circle cx="60" cy="60" r="52" class="ring-bg"/>
+          <circle cx="60" cy="60" r="52" class="ring-fg" id="ring-fg"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-kcal" id="ring-kcal">0</div>
+          <div class="ring-label">kcal</div>
+        </div>
+      </div>
+      <div class="ring-side">
+        <div class="ring-stat"><span class="dot goal"></span>Hedef <b id="stat-goal">2000</b></div>
+        <div class="ring-stat"><span class="dot eaten"></span>Alınan <b id="stat-eaten">0</b></div>
+        <div class="ring-stat"><span class="dot left"></span>Kalan <b id="stat-left">2000</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="macro-row" id="macro-protein">
+        <span class="macro-name">Protein</span>
+        <div class="macro-bar"><div class="macro-fill protein"></div></div>
+        <span class="macro-val">0/100 g</span>
+      </div>
+      <div class="macro-row" id="macro-carb">
+        <span class="macro-name">Karb.</span>
+        <div class="macro-bar"><div class="macro-fill carb"></div></div>
+        <span class="macro-val">0/250 g</span>
+      </div>
+      <div class="macro-row" id="macro-fat">
+        <span class="macro-name">Yağ</span>
+        <div class="macro-bar"><div class="macro-fill fat"></div></div>
+        <span class="macro-val">0/70 g</span>
+      </div>
+    </div>
+
+    <div class="card water-card">
+      <div class="card-title-row">
+        <span class="card-title">💧 Su</span>
+        <span class="water-count" id="water-count">0 / 8 bardak</span>
+      </div>
+      <div class="water-glasses" id="water-glasses"></div>
+    </div>
+
+    <div class="add-buttons">
+      <button class="btn primary big" id="btn-photo">📷 Fotoğrafla Ekle</button>
+      <button class="btn big" id="btn-describe">✏️ Tarif Et</button>
+      <button class="btn big" id="btn-manual">➕ Manuel</button>
+    </div>
+    <input type="file" accept="image/*" capture="environment" id="photo-input" hidden>
+
+    <div class="card">
+      <div class="card-title">Öğünler</div>
+      <div id="meal-list" class="meal-list"></div>
+      <div id="meal-empty" class="empty-note">Henüz öğün eklenmedi. Yemeğinin fotoğrafını çek, yapay zeka kalorileri hesaplasın!</div>
+    </div>
+
+  </section>
+
+  <!-- ===== GEÇMİŞ ===== -->
+  <section id="tab-history" class="tab">
+
+    <div class="card">
+      <div class="card-title">Son 7 Gün — Kalori</div>
+      <div id="week-chart" class="chart-wrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title-row">
+        <span class="card-title">⚖️ Kilo</span>
+        <button class="btn small" id="btn-add-weight">+ Kilo Gir</button>
+      </div>
+      <div id="weight-chart" class="chart-wrap"></div>
+      <div id="weight-empty" class="empty-note">Henüz kilo kaydı yok.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Günlük Geçmiş</div>
+      <div id="history-list"></div>
+    </div>
+
+  </section>
+
+  <!-- ===== AYARLAR ===== -->
+  <section id="tab-settings" class="tab">
+
+    <div class="card">
+      <div class="card-title">🤖 Yapay Zeka (OpenAI)</div>
+      <label class="field">
+        <span>API Anahtarı</span>
+        <input type="password" id="set-apikey" placeholder="sk-...">
+      </label>
+      <label class="field">
+        <span>Model</span>
+        <select id="set-model">
+          <option value="gpt-4o-mini">gpt-4o-mini (ucuz, önerilen)</option>
+          <option value="gpt-4o">gpt-4o (daha isabetli)</option>
+        </select>
+      </label>
+      <p class="hint">Anahtar sadece bu cihazda saklanır, platform.openai.com/api-keys adresinden alabilirsin.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎯 Günlük Hedefler</div>
+      <div class="field-grid">
+        <label class="field"><span>Kalori (kcal)</span><input type="number" id="set-kcal" min="800" max="6000"></label>
+        <label class="field"><span>Su (bardak)</span><input type="number" id="set-water" min="1" max="20"></label>
+        <label class="field"><span>Protein (g)</span><input type="number" id="set-protein" min="0"></label>
+        <label class="field"><span>Karbonhidrat (g)</span><input type="number" id="set-carb" min="0"></label>
+        <label class="field"><span>Yağ (g)</span><input type="number" id="set-fat" min="0"></label>
+      </div>
+      <button class="btn" id="btn-calc-goal">🧮 Hedefimi Hesapla</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💾 Veri</div>
+      <div class="btn-row">
+        <button class="btn" id="btn-export">Dışa Aktar</button>
+        <button class="btn" id="btn-import">İçe Aktar</button>
+      </div>
+      <input type="file" accept="application/json,.json" id="import-input" hidden>
+      <p class="hint">Dışa aktarılan dosyayı iCloud Drive'a kaydedip diğer cihazında içe aktararak verilerini taşıyabilirsin.</p>
+    </div>
+
+    <p class="version-note">KaloriTakip v1.0 — verilerin cihazından çıkmaz (AI analizi hariç).</p>
+  </section>
+
+</main>
+
+<nav class="tabbar">
+  <button class="tab-btn active" data-tab="today"><span>🏠</span>Bugün</button>
+  <button class="tab-btn" data-tab="history"><span>📊</span>Geçmiş</button>
+  <button class="tab-btn" data-tab="settings"><span>⚙️</span>Ayarlar</button>
+</nav>
+
+<!-- ===== ÖĞÜN DÜZENLEME MODAL ===== -->
+<div class="modal-overlay" id="meal-modal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="meal-modal-title">Öğün</h2>
+      <button class="btn icon" id="meal-modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <img id="meal-photo-preview" class="meal-photo" hidden>
+      <div id="ai-status" class="ai-status" hidden></div>
+      <div id="ai-note" class="ai-note" hidden></div>
+      <label class="field"><span>Öğün adı</span><input type="text" id="meal-name" placeholder="örn. Öğle yemeği"></label>
+      <div class="items-head">
+        <span>Besinler</span>
+        <button class="btn small" id="btn-add-item">+ Satır</button>
+      </div>
+      <div id="item-rows"></div>
+      <div class="meal-total" id="meal-total"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger" id="btn-delete-meal" hidden>Sil</button>
+      <button class="btn primary" id="btn-save-meal">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TARİF ET MODAL ===== -->
+<div class="modal-overlay" id="describe-modal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Yemeğini tarif et</h2>
+      <button class="btn icon" id="describe-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <textarea id="describe-text" rows="3" placeholder="örn. 2 yumurta, 1 dilim tam buğday ekmeği, 5 zeytin, 1 bardak çay"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn primary" id="btn-describe-send">Analiz Et</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HEDEF HESAPLAMA MODAL ===== -->
+<div class="modal-overlay" id="calc-modal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Hedef Hesapla</h2>
+      <button class="btn icon" id="calc-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-grid">
+        <label class="field"><span>Cinsiyet</span>
+          <select id="calc-sex"><option value="m">Erkek</option><option value="f">Kadın</option></select>
+        </label>
+        <label class="field"><span>Yaş</span><input type="number" id="calc-age" value="30" min="10" max="100"></label>
+        <label class="field"><span>Boy (cm)</span><input type="number" id="calc-height" value="175" min="120" max="230"></label>
+        <label class="field"><span>Kilo (kg)</span><input type="number" id="calc-weight" value="75" min="30" max="250" step="0.1"></label>
+        <label class="field"><span>Aktivite</span>
+          <select id="calc-activity">
+            <option value="1.2">Hareketsiz</option>
+            <option value="1.375">Az hareketli</option>
+            <option value="1.55" selected>Orta (haftada 3-5 spor)</option>
+            <option value="1.725">Çok aktif</option>
+          </select>
+        </label>
+        <label class="field"><span>Amaç</span>
+          <select id="calc-goal">
+            <option value="-500">Kilo vermek (-0.5 kg/hafta)</option>
+            <option value="-250">Yavaş kilo vermek</option>
+            <option value="0" selected>Kiloyu korumak</option>
+            <option value="250">Kilo almak</option>
+          </select>
+        </label>
+      </div>
+      <div class="calc-result" id="calc-result" hidden></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btn-calc-run">Hesapla</button>
+      <button class="btn primary" id="btn-calc-apply" hidden>Hedef Olarak Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== KİLO GİRİŞ MODAL ===== -->
+<div class="modal-overlay" id="weight-modal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Kilo Gir</h2>
+      <button class="btn icon" id="weight-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field"><span>Bugünkü kilon (kg)</span>
+        <input type="number" id="weight-input" step="0.1" min="30" max="250" placeholder="75.5">
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn primary" id="btn-save-weight">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
